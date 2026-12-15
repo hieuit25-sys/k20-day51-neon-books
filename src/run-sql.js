@@ -1,4 +1,4 @@
-// file này dùng để chạy các câu lệnh SQL trong file setup.sql để tạo bảng books trong database trên neon
+// file này dùng để đọc và chạy các câu lệnh SQL trong file setup.sql 
 import fs from 'fs';
 import path from 'path';
 import pool from './db.js';
