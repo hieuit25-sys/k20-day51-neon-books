@@ -41,7 +41,7 @@ async function runQueries() {
         console.log('Kết quả tìm kiếm:', searchBooks.rows);
         console.table(searchBooks.rows);
 
-        //4.
+        //4. Thêm một cuốn sách mới và in luôn dòng vừa thêm bằng RETURNING *
         console.log('\n4. Thêm một sách mới vào database:');
 
         const newBook = {
@@ -61,11 +61,50 @@ async function runQueries() {
         const insertedBookId = insertBook.rows[0].id; // Lấy id của sách vừa thêm vào
 
 
-        //5.
+        //5. Sửa số trang của đúng cuốn vừa thêm (dùng id của nó) và in dòng sau khi sửa
+        console.log('\n5. Sửa số trang của sách vừa thêm:');
+        const updatedPages = 423;
+
+        const updateBooks = await pool.query(`
+            update books
+            set pages = $1
+            where id = $2
+            RETURNING *;
+            `, [updatedPages, insertedBookId]
+        );
+
+        console.log('Sách sau khi sửa:', updateBooks.rows[0]);
+
+        //6. Xóa đúng cuốn vừa thêm, in dòng bị xóa; sau đó truy vấn lại theo id đó và in ra rowCount
+        console.log('\n6. Xóa sách vừa thêm:');
+        
+        const deleteBook = await pool.query(`
+            delete from books
+            where id = $1
+            RETURNING *;
+            `, [insertedBookId]
+        );
+
+        console.log('Sách bị xóa:', deleteBook.rows[0]);
+
+        //7. Thử thêm một cuốn có pages bằng -5: bắt lỗi bằng try/catch, in thông báo lỗi của database rồi chạy tiếp, không làm script dừng
+        console.log('\n7. Thử thêm một cuốn sách có số trang bằng -5:');
+        
+        const invalidBook = {
+            title: 'Invalid Book',
+            author: 'Jane Smith',
+            pages: -5
+        };
+
         try {
-            //todo
+            const insertInvalidBook = await pool.query(`
+                insert into books (title, author, pages)
+                values ($1, $2, $3)
+                RETURNING *;
+                `, [invalidBook.title, invalidBook.author, invalidBook.pages]);
+            console.log('Sách mới được thêm vào:', insertInvalidBook.rows[0]);
         } catch (err) {
-            //todo
+            console.error('Lỗi khi thêm sách không hợp lệ:', err.message);
         }
 
         console.log('Đã hoàn thành truy vấn và xử lý dữ liệu từ database.');
